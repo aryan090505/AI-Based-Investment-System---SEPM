@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS AI — Investment Intelligence System</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===================== GLOBAL ===================== */
+:root {
+  --black: #020408;
+  --deep: #050c10;
+  --panel: #071218;
+  --panel2: #0a1820;
+  --border: #0f3040;
+  --green: #00ff88;
+  --green2: #00cc66;
+  --green-dim: #00ff8820;
+  --green-glow: 0 0 20px #00ff8840, 0 0 60px #00ff8820;
+  --red: #ff2244;
+  --red2: #cc1133;
+  --red-dim: #ff224420;
+  --red-glow: 0 0 20px #ff224440, 0 0 60px #ff224420;
+  --cyan: #00d4ff;
+  --amber: #ffaa00;
+  --text: #c8e8f0;
+  --text-dim: #5a8090;
+  --mono: 'Share Tech Mono', monospace;
+  --display: 'Orbitron', sans-serif;
+  --body: 'Rajdhani', sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--black);
+  color: var(--text);
+  font-family: var(--body);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,136,0.008) 2px, rgba(0,255,136,0.008) 4px);
+  pointer-events: none; z-index: 9998;
+}
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: linear-gradient(rgba(0,255,136,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,136,0.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none; z-index: 0;
+}
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--deep); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ===================== TOAST ===================== */
+#toastContainer {
+  position: fixed; top: 20px; right: 20px;
+  z-index: 99999;
+  display: flex; flex-direction: column; gap: 10px;
+  pointer-events: none;
+}
+.toast {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 12px 18px;
+  border-radius: 2px;
+  background: var(--panel2);
+  border-left: 3px solid var(--green);
+  color: var(--green);
+  box-shadow: var(--green-glow), 0 8px 32px rgba(0,0,0,0.6);
+  animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
+  max-width: 320px;
+  pointer-events: none;
+}
+.toast.error { border-color: var(--red); color: var(--red); box-shadow: var(--red-glow), 0 8px 32px rgba(0,0,0,0.6); }
+.toast.warn { border-color: var(--amber); color: var(--amber); }
+.toast.info { border-color: var(--cyan); color: var(--cyan); }
+@keyframes toastIn { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:translateX(0); } }
+@keyframes toastOut { from { opacity:1; transform:translateX(0); } to { opacity:0; transform:translateX(30px); } }
+
+/* ===================== MODAL ===================== */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 5000;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--green);
+  width: 480px;
+  max-width: 95vw;
+  box-shadow: var(--green-glow), 0 24px 80px rgba(0,0,0,0.9);
+  transform: translateY(-20px) scale(0.97);
+  transition: transform 0.3s;
+  position: relative;
+}
+.modal-overlay.open .modal { transform: translateY(0) scale(1); }
+.modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-title {
+  font-family: var(--display);
+  font-size: 13px; font-weight: 700;
+  letter-spacing: 3px; text-transform: uppercase;
+  color: var(--green); text-shadow: var(--green-glow);
+}
+.modal-close {
+  background: transparent; border: none;
+  color: var(--text-dim); cursor: pointer;
+  font-size: 18px; line-height: 1;
+  transition: color 0.2s;
+}
+.modal-close:hover { color: var(--red); }
+.modal-body { padding: 24px; }
+.modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: flex-end; gap: 10px;
+}
+
+.form-row { margin-bottom: 16px; }
+.form-label {
+  font-family: var(--mono);
+  font-size: 9px; color: var(--text-dim);
+  letter-spacing: 2px; text-transform: uppercase;
+  display: block; margin-bottom: 6px;
+}
+.form-input {
+  width: 100%;
+  background: var(--deep);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 10px 14px;
+  outline: none;
+  border-radius: 2px;
+  letter-spacing: 0.5px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.form-input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 10px rgba(0,255,136,0.15);
+}
+.form-select {
+  width: 100%;
+  background: var(--deep);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 10px 14px;
+  outline: none;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.form-select option { background: var(--panel); }
+.form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* ===================== BUTTONS ===================== */
+.btn {
+  font-family: var(--display);
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 700;
+  padding: 10px 20px;
+  border: none;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: all 0.2s;
+  clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+}
+.btn-green { background: var(--green); color: var(--black); }
+.btn-green:hover { background: white; box-shadow: var(--green-glow); transform: translateY(-1px); }
+.btn-red { background: var(--red); color: white; }
+.btn-red:hover { background: #ff4466; box-shadow: var(--red-glow); transform: translateY(-1px); }
+.btn-outline {
+  background: transparent; color: var(--green);
+  border: 1px solid var(--green);
+  clip-path: none; border-radius: 2px;
+}
+.btn-outline:hover { background: var(--green-dim); transform: translateY(-1px); }
+.btn-outline-red { background: transparent; color: var(--red); border: 1px solid var(--red); clip-path: none; border-radius: 2px; }
+.btn-outline-red:hover { background: var(--red-dim); }
+.btn-outline-dim { background: transparent; color: var(--text-dim); border: 1px solid var(--border); clip-path: none; border-radius: 2px; }
+.btn-outline-dim:hover { border-color: var(--text-dim); color: var(--text); }
+.action-btn {
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 1px; padding: 4px 10px;
+  border: 1px solid; background: transparent;
+  cursor: pointer; text-transform: uppercase;
+  transition: all 0.2s; border-radius: 2px;
+}
+.action-buy { border-color: var(--green); color: var(--green); }
+.action-buy:hover { background: var(--green-dim); transform: scale(1.05); }
+.action-sell { border-color: var(--red); color: var(--red); }
+.action-sell:hover { background: var(--red-dim); transform: scale(1.05); }
+.icon-btn {
+  width: 36px; height: 36px;
+  border: 1px solid var(--border);
+  background: transparent; border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--text-dim);
+  transition: all 0.2s; position: relative;
+}
+.icon-btn:hover { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+.tab-btn {
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 2px; padding: 4px 10px;
+  border: 1px solid var(--border);
+  background: transparent; color: var(--text-dim);
+  cursor: pointer; text-transform: uppercase;
+  transition: all 0.2s;
+}
+.tab-btn.active, .tab-btn:hover { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+.suggestion-chip {
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 1px; padding: 5px 10px;
+  border: 1px solid var(--border);
+  background: transparent; color: var(--text-dim);
+  cursor: pointer; text-transform: uppercase;
+  transition: all 0.2s; border-radius: 2px; white-space: nowrap;
+}
+.suggestion-chip:hover { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+
+/* ===================== LOGIN PAGE ===================== */
+#loginPage {
+  position: fixed; inset: 0;
+  z-index: 10000;
+  background: var(--black);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: opacity 0.6s, transform 0.6s;
+}
+#loginPage.hidden { opacity: 0; transform: scale(1.04); pointer-events: none; }
+
+.login-bg-anim {
+  position: absolute; inset: 0;
+  overflow: hidden;
+}
+.login-ray {
+  position: absolute;
+  bottom: -20%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1px;
+  background: linear-gradient(to top, var(--green), transparent);
+  animation: ray 3s ease-in-out infinite alternate;
+}
+.login-ray:nth-child(1) { height: 60vh; animation-delay: 0s; transform: translateX(-50%) rotate(-20deg); opacity: 0.15; }
+.login-ray:nth-child(2) { height: 80vh; animation-delay: 0.5s; transform: translateX(-50%) rotate(-10deg); opacity: 0.1; }
+.login-ray:nth-child(3) { height: 70vh; animation-delay: 1s; transform: translateX(-50%); opacity: 0.2; }
+.login-ray:nth-child(4) { height: 80vh; animation-delay: 1.5s; transform: translateX(-50%) rotate(10deg); opacity: 0.1; }
+.login-ray:nth-child(5) { height: 60vh; animation-delay: 2s; transform: translateX(-50%) rotate(20deg); opacity: 0.15; }
+@keyframes ray { 0% { opacity: 0.05; } 100% { opacity: 0.25; } }
+
+.login-particles {
+  position: absolute; inset: 0;
+}
+.particle {
+  position: absolute;
+  width: 2px; height: 2px;
+  background: var(--green);
+  border-radius: 50%;
+  animation: floatUp linear infinite;
+  opacity: 0;
+}
+@keyframes floatUp {
+  0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+  10% { opacity: 0.6; }
+  90% { opacity: 0.3; }
+  100% { transform: translateY(-10vh) translateX(var(--drift)); opacity: 0; }
+}
+
+.login-card {
+  position: relative; z-index: 10;
+  width: 420px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: var(--green-glow), 0 40px 120px rgba(0,0,0,0.9);
+  animation: cardReveal 1s ease forwards;
+  overflow: hidden;
+}
+@keyframes cardReveal {
+  from { opacity: 0; transform: translateY(40px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.login-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--green), var(--cyan), var(--green), transparent);
+  animation: shimmer 2s linear infinite;
+}
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* corner brackets */
+.login-card::after {
+  content: '';
+  position: absolute; bottom: 0; right: 0;
+  width: 20px; height: 20px;
+  border-bottom: 1px solid var(--green);
+  border-right: 1px solid var(--green);
+  opacity: 0.4;
+}
+.card-corner-tl {
+  position: absolute; top: 0; left: 0;
+  width: 20px; height: 20px;
+  border-top: 1px solid var(--green);
+  border-left: 1px solid var(--green);
+  opacity: 0.4;
+  z-index: 1;
+}
+
+.login-header {
+  padding: 36px 36px 24px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+.login-logo {
+  font-family: var(--display);
+  font-size: 32px; font-weight: 900;
+  color: var(--green);
+  text-shadow: var(--green-glow);
+  letter-spacing: 4px;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.login-tagline {
+  font-family: var(--mono);
+  font-size: 9px; color: var(--text-dim);
+  letter-spacing: 4px; text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.login-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 9px; color: var(--green);
+  letter-spacing: 2px;
+}
+.status-dot-sm {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.5;transform:scale(0.8);} }
+
+.login-body { padding: 28px 36px; }
+.login-form-label {
+  font-family: var(--mono);
+  font-size: 9px; color: var(--text-dim);
+  letter-spacing: 3px; text-transform: uppercase;
+  display: block; margin-bottom: 6px;
+}
+.login-input-wrap {
+  position: relative; margin-bottom: 18px;
+}
+.login-input {
+  width: 100%;
+  background: var(--deep);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 12px 16px 12px 44px;
+  outline: none;
+  letter-spacing: 1px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.login-input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 16px rgba(0,255,136,0.15);
+}
+.login-input::placeholder { color: var(--text-dim); }
+.login-input-icon {
+  position: absolute; left: 14px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-dim);
+  width: 16px; height: 16px;
+  pointer-events: none;
+  transition: color 0.2s;
+}
+.login-input-wrap:focus-within .login-input-icon { color: var(--green); }
+.login-input-toggle {
+  position: absolute; right: 12px; top: 50%;
+  transform: translateY(-50%);
+  background: none; border: none;
+  color: var(--text-dim); cursor: pointer;
+  transition: color 0.2s;
+}
+.login-input-toggle:hover { color: var(--green); }
+
+.login-options {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+.login-remember {
+  display: flex; align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 10px; color: var(--text-dim);
+  letter-spacing: 1px; cursor: pointer;
+}
+.login-checkbox {
+  width: 14px; height: 14px;
+  border: 1px solid var(--border);
+  background: var(--deep);
+  cursor: pointer;
+  appearance: none;
+  position: relative;
+  transition: all 0.2s;
+}
+.login-checkbox:checked {
+  background: var(--green);
+  border-color: var(--green);
+}
+.login-checkbox:checked::after {
+  content: '✓';
+  position: absolute; top: -2px; left: 1px;
+  font-size: 11px; color: var(--black);
+  font-weight: 900;
+}
+.login-forgot {
+  font-family: var(--mono);
+  font-size: 9px; color: var(--text-dim);
+  letter-spacing: 1px; cursor: pointer;
+  text-decoration: none; text-transform: uppercase;
+  transition: color 0.2s;
+}
+.login-forgot:hover { color: var(--green); }
+
+.login-submit {
+  width: 100%;
+  background: var(--green);
+  border: none; color: var(--black);
+  font-family: var(--display);
+  font-size: 12px; font-weight: 900;
+  letter-spacing: 4px; text-transform: uppercase;
+  padding: 14px;
+  cursor: pointer;
+  position: relative; overflow: hidden;
+  transition: all 0.3s;
+  clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+}
+.login-submit:hover { background: white; box-shadow: var(--green-glow); transform: translateY(-1px); }
+.login-submit:active { transform: translateY(0); }
+.login-submit::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.4s;
+}
+.login-submit:hover::after { transform: translateX(100%); }
+
+.login-loading {
+  display: none;
+  align-items: center; justify-content: center;
+  gap: 8px;
+  font-family: var(--mono); font-size: 10px;
+  letter-spacing: 3px; color: var(--black);
+}
+.login-spinner {
+  width: 14px; height: 14px;
+  border: 2px solid rgba(0,0,0,0.3);
+  border-top-color: var(--black);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.login-footer {
+  padding: 16px 36px 28px;
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center;
+  justify-content: space-between;
+}
+.login-footer-note {
+  font-family: var(--mono);
+  font-size: 9px; color: var(--text-dim);
+  letter-spacing: 1px;
+}
+.login-demo-btn {
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 2px; padding: 6px 14px;
+  border: 1px solid var(--border);
+  background: transparent; color: var(--text-dim);
+  cursor: pointer; text-transform: uppercase;
+  transition: all 0.2s; border-radius: 2px;
+}
+.login-demo-btn:hover { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+
+.login-error-msg {
+  background: var(--red-dim);
+  border: 1px solid var(--red);
+  color: var(--red);
+  font-family: var(--mono);
+  font-size: 10px; letter-spacing: 1px;
+  padding: 8px 14px;
+  margin-bottom: 14px;
+  display: none;
+  border-radius: 2px;
+}
+
+/* ===================== DASHBOARD ===================== */
+#dashboard {
+  display: none;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+#dashboard.visible { opacity: 1; }
+
+/* SIDEBAR */
+.sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0;
+  width: 240px;
+  background: var(--deep);
+  border-right: 1px solid var(--border);
+  z-index: 100;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  transform: translateX(-100%);
+  transition: transform 0.5s cubic-bezier(0.4,0,0.2,1);
+}
+.sidebar.visible { transform: translateX(0); }
+.sidebar::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--green), transparent);
+  animation: scanH 3s infinite;
+}
+@keyframes scanH { 0%{transform:scaleX(0);opacity:0;} 50%{transform:scaleX(1);opacity:1;} 100%{transform:scaleX(0);opacity:0;} }
+
+.logo-block {
+  padding: 28px 24px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.logo-label { font-family: var(--mono); font-size: 10px; color: var(--green); letter-spacing: 4px; text-transform: uppercase; margin-bottom: 6px; opacity: 0.7; }
+.logo-title { font-family: var(--display); font-size: 20px; font-weight: 900; color: var(--green); text-shadow: var(--green-glow); letter-spacing: 2px; line-height: 1.1; }
+.logo-sub { font-family: var(--mono); font-size: 9px; color: var(--text-dim); letter-spacing: 2px; margin-top: 4px; }
+
+.nav { flex: 1; padding: 16px 0; overflow-y: auto; }
+.nav::-webkit-scrollbar { width: 2px; }
+.nav::-webkit-scrollbar-thumb { background: var(--border); }
+.nav-section-label { font-family: var(--mono); font-size: 9px; color: var(--text-dim); letter-spacing: 3px; padding: 12px 24px 6px; text-transform: uppercase; }
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 24px; cursor: pointer;
+  transition: all 0.2s; position: relative;
+  font-size: 13px; font-weight: 600;
+  letter-spacing: 1px; color: var(--text-dim);
+  text-transform: uppercase;
+}
+.nav-item:hover, .nav-item.active { color: var(--green); background: var(--green-dim); }
+.nav-item.active::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 2px; background: var(--green);
+  box-shadow: var(--green-glow);
+}
+.nav-icon { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.7; }
+.nav-item.active .nav-icon, .nav-item:hover .nav-icon { opacity: 1; }
+.nav-badge { margin-left: auto; background: var(--red); color: white; font-size: 9px; font-family: var(--mono); padding: 2px 6px; border-radius: 2px; font-weight: 700; }
+.sidebar-footer { padding: 16px 24px; border-top: 1px solid var(--border); }
+.user-card { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.user-card:hover .user-name { color: var(--green); }
+.user-avatar { width: 36px; height: 36px; border-radius: 4px; background: linear-gradient(135deg, var(--green2), #004422); display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 12px; font-weight: 700; color: var(--black); border: 1px solid var(--green); }
+.user-name { font-size: 13px; font-weight: 700; letter-spacing: 1px; color: var(--text); transition: color 0.2s; }
+.user-role { font-family: var(--mono); font-size: 9px; color: var(--green); letter-spacing: 1px; }
+.logout-btn { margin-left: auto; background: transparent; border: none; color: var(--text-dim); cursor: pointer; font-size: 14px; transition: color 0.2s; }
+.logout-btn:hover { color: var(--red); }
+
+/* MAIN */
+.main { margin-left: 240px; min-height: 100vh; display: flex; flex-direction: column; position: relative; z-index: 1; }
+
+/* TOPBAR */
+.topbar {
+  background: var(--deep);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px; height: 64px;
+  display: flex; align-items: center; gap: 24px;
+  position: sticky; top: 0; z-index: 50;
+}
+.topbar-title { font-family: var(--display); font-size: 14px; font-weight: 700; color: var(--text); letter-spacing: 2px; text-transform: uppercase; flex: 1; }
+.topbar-clock { font-family: var(--mono); font-size: 13px; color: var(--green); letter-spacing: 2px; }
+.ticker-wrap { flex: 1; overflow: hidden; max-width: 460px; position: relative; }
+.ticker-track { display: flex; gap: 32px; animation: ticker 28s linear infinite; white-space: nowrap; }
+@keyframes ticker { 0%{transform:translateX(0);} 100%{transform:translateX(-50%);} }
+.ticker-item { font-family: var(--mono); font-size: 11px; display: flex; align-items: center; gap: 8px; letter-spacing: 1px; }
+.ticker-sym { color: var(--text); font-weight: 700; }
+.ticker-up { color: var(--green); }
+.ticker-dn { color: var(--red); }
+.topbar-actions { display: flex; align-items: center; gap: 12px; }
+.notif-dot { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; background: var(--red); border-radius: 50%; box-shadow: 0 0 6px var(--red); }
+
+/* CONTENT */
+.content { padding: 28px 32px; flex: 1; }
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 28px; }
+.page-heading { font-family: var(--display); font-size: 22px; font-weight: 700; color: var(--text); letter-spacing: 3px; text-transform: uppercase; line-height: 1; }
+.page-heading span { color: var(--green); text-shadow: var(--green-glow); }
+.page-sub { font-family: var(--mono); font-size: 11px; color: var(--text-dim); margin-top: 6px; letter-spacing: 2px; }
+.page-actions { display: flex; gap: 10px; }
+
+/* KPI */
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.kpi-card {
+  background: var(--panel); border: 1px solid var(--border);
+  padding: 20px; position: relative; overflow: hidden;
+  transition: all 0.3s; cursor: pointer;
+}
+.kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; }
+.kpi-card.green::before { background: linear-gradient(90deg, transparent, var(--green), transparent); }
+.kpi-card.red::before { background: linear-gradient(90deg, transparent, var(--red), transparent); }
+.kpi-card.cyan::before { background: linear-gradient(90deg, transparent, var(--cyan), transparent); }
+.kpi-card.amber::before { background: linear-gradient(90deg, transparent, var(--amber), transparent); }
+.kpi-card:hover { border-color: var(--green); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,255,136,0.1); }
+.kpi-card.red:hover { border-color: var(--red); box-shadow: 0 8px 30px rgba(255,34,68,0.1); }
+.kpi-corner { position: absolute; top: 0; right: 0; width: 40px; height: 40px; opacity: 0.2; }
+.kpi-corner::before, .kpi-corner::after { content: ''; position: absolute; background: var(--green); }
+.kpi-corner::before { top: 0; right: 0; width: 1px; height: 20px; }
+.kpi-corner::after { top: 0; right: 0; width: 20px; height: 1px; }
+.kpi-label { font-family: var(--mono); font-size: 10px; color: var(--text-dim); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.kpi-icon { width: 14px; height: 14px; }
+.kpi-value { font-family: var(--display); font-size: 28px; font-weight: 900; color: var(--green); line-height: 1; margin-bottom: 8px; }
+.kpi-card.red .kpi-value { color: var(--red); text-shadow: var(--red-glow); }
+.kpi-card.cyan .kpi-value { color: var(--cyan); }
+.kpi-card.amber .kpi-value { color: var(--amber); }
+.kpi-card.green .kpi-value { text-shadow: var(--green-glow); }
+.kpi-delta { font-family: var(--mono); font-size: 11px; display: flex; align-items: center; gap: 4px; }
+.delta-up { color: var(--green); } .delta-dn { color: var(--red); }
+.kpi-sparkline { position: absolute; bottom: 0; right: 0; width: 80px; height: 40px; opacity: 0.3; }
+
+/* PANELS */
+.dash-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+.panel { background: var(--panel); border: 1px solid var(--border); overflow: hidden; transition: border-color 0.3s; }
+.panel:hover { border-color: #1a4060; }
+.panel-wide { grid-column: span 2; }
+.panel-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.panel-title { font-family: var(--display); font-size: 11px; font-weight: 700; color: var(--text); letter-spacing: 3px; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+.panel-title-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+.panel-controls { display: flex; gap: 6px; }
+
+/* TABLE */
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th { font-family: var(--mono); font-size: 9px; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; padding: 8px 16px; text-align: left; border-bottom: 1px solid var(--border); background: var(--deep); }
+.data-table td { padding: 10px 16px; font-size: 13px; font-weight: 500; border-bottom: 1px solid rgba(15,48,64,0.5); letter-spacing: 0.5px; }
+.data-table tr:hover td { background: rgba(0,255,136,0.03); }
+.asset-name { font-family: var(--mono); font-size: 12px; color: var(--text); letter-spacing: 1px; }
+.asset-full { font-size: 10px; color: var(--text-dim); letter-spacing: 0.5px; }
+.pct-up { color: var(--green); font-family: var(--mono); font-size: 12px; }
+.pct-dn { color: var(--red); font-family: var(--mono); font-size: 12px; }
+.mini-bar { width: 60px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; display: inline-block; }
+.mini-bar-fill { height: 100%; border-radius: 2px; background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+/* SIGNALS */
+.signal-list { padding: 0 20px 20px; }
+.signal-item { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid rgba(15,48,64,0.5); cursor: pointer; transition: all 0.2s; }
+.signal-item:hover { background: rgba(0,255,136,0.03); margin: 0 -20px; padding: 12px 20px; border-radius: 2px; }
+.signal-item:last-child { border-bottom: none; }
+.signal-icon { width: 36px; height: 36px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 700; font-size: 12px; flex-shrink: 0; }
+.signal-icon.buy { background: var(--green-dim); border: 1px solid var(--green); color: var(--green); }
+.signal-icon.sell { background: var(--red-dim); border: 1px solid var(--red); color: var(--red); }
+.signal-icon.hold { background: rgba(255,170,0,0.1); border: 1px solid var(--amber); color: var(--amber); }
+.signal-body { flex: 1; }
+.signal-sym { font-family: var(--mono); font-size: 13px; color: var(--text); letter-spacing: 1px; }
+.signal-desc { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+.signal-conf { text-align: right; }
+.conf-val { font-family: var(--display); font-size: 16px; font-weight: 700; color: var(--green); }
+.conf-val.sell { color: var(--red); text-shadow: var(--red-glow); }
+.conf-label { font-family: var(--mono); font-size: 9px; color: var(--text-dim); letter-spacing: 1px; }
+
+/* HEATMAP */
+.heatmap-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; padding: 0 20px 20px; }
+.hm-cell { aspect-ratio: 1; border-radius: 2px; cursor: pointer; transition: all 0.2s; position: relative; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 8px; letter-spacing: 0.5px; font-weight: 700; overflow: hidden; flex-direction: column; gap: 2px; }
+.hm-cell:hover { transform: scale(1.12); z-index: 10; box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
+
+/* GAUGE */
+.gauge-wrap { display: flex; flex-direction: column; align-items: center; padding: 10px 20px 20px; }
+.gauge-svg { width: 180px; height: 100px; }
+.gauge-value { font-family: var(--display); font-size: 36px; font-weight: 900; color: var(--amber); text-shadow: 0 0 20px #ffaa0060; margin-top: 8px; line-height: 1; }
+.gauge-label { font-family: var(--mono); font-size: 10px; color: var(--text-dim); letter-spacing: 3px; margin-top: 4px; text-transform: uppercase; }
+.risk-level { font-family: var(--display); font-size: 14px; font-weight: 700; color: var(--amber); letter-spacing: 3px; text-transform: uppercase; margin-top: 6px; }
+.gauge-bars { width: 100%; margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.gauge-bar-row { display: flex; align-items: center; gap: 10px; }
+.gauge-bar-label { font-family: var(--mono); font-size: 9px; color: var(--text-dim); width: 60px; text-transform: uppercase; letter-spacing: 1px; }
+.gauge-bar-track { flex: 1; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.gauge-bar-fill { height: 100%; border-radius: 2px; }
+.gauge-bar-val { font-family: var(--mono); font-size: 10px; width: 32px; text-align: right; }
+
+/* ACTIVITY */
+.activity-list { padding: 0 20px; max-height: 240px; overflow-y: auto; }
+.activity-list::-webkit-scrollbar { width: 2px; }
+.activity-list::-webkit-scrollbar-thumb { background: var(--border); }
+.activity-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(15,48,64,0.4); align-items: flex-start; animation: fadeSlide 0.4s ease; }
+@keyframes fadeSlide { from{opacity:0;transform:translateX(-10px);} to{opacity:1;transform:translateX(0);} }
+.activity-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+.activity-dot.green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.activity-dot.red { background: var(--red); box-shadow: 0 0 6px var(--red); }
+.activity-dot.cyan { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+.activity-dot.amber { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+.activity-msg { font-size: 12px; color: var(--text); letter-spacing: 0.5px; line-height: 1.4; }
+.activity-time { font-family: var(--mono); font-size: 9px; color: var(--text-dim); margin-top: 3px; letter-spacing: 1px; }
+
+/* BOTTOM GRID */
+.bottom-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.pred-row { display: flex; align-items: center; gap: 10px; }
+.pred-sym { font-family: var(--mono); font-size: 11px; color: var(--text); width: 50px; letter-spacing: 1px; }
+.pred-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; position: relative; cursor: pointer; }
+.pred-track:hover { height: 8px; }
+.pred-fill-buy { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--green2), var(--green)); box-shadow: 0 0 8px var(--green); border-radius: 3px; transition: width 1.5s cubic-bezier(0.4,0,0.2,1); }
+.pred-fill-sell { position: absolute; right: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--red), var(--red2)); box-shadow: 0 0 8px var(--red); border-radius: 3px; transition: width 1.5s cubic-bezier(0.4,0,0.2,1); }
+.pred-pct { font-family: var(--mono); font-size: 10px; width: 36px; text-align: right; }
+.pred-pct.buy { color: var(--green); } .pred-pct.sell { color: var(--red); }
+.prediction-bars { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 10px; }
+.market-banner { background: var(--green-dim); border: 1px solid rgba(0,255,136,0.3); padding: 8px 16px; margin: 0 20px 16px; display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10px; color: var(--green); letter-spacing: 1px; }
+.market-banner.warning { background: rgba(255,170,0,0.1); border-color: rgba(255,170,0,0.3); color: var(--amber); }
+.section-divider { height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); margin: 8px 0; }
+
+/* CHART */
+.chart-area { position: relative; padding: 0 20px 20px; }
+canvas { width: 100% !important; display: block; }
+
+/* CHATBOT */
+.chatbot-fab {
+  position: fixed; bottom: 28px; right: 28px;
+  width: 56px; height: 56px; background: var(--green);
+  border-radius: 4px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; z-index: 1000;
+  box-shadow: var(--green-glow), 0 8px 32px rgba(0,0,0,0.5);
+  transition: all 0.3s; pointer-events: none; opacity: 0;
+  clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+  border: none;
+}
+.chatbot-fab.visible { pointer-events: all; opacity: 1; }
+.chatbot-fab:hover { background: white; transform: scale(1.05); }
+.chatbot-fab svg { width: 24px; height: 24px; color: var(--black); }
+.chatbot-badge { position: absolute; top: -4px; right: -4px; width: 16px; height: 16px; background: var(--red); border-radius: 50%; font-family: var(--mono); font-size: 9px; color: white; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 8px var(--red); }
+.chatbot-window {
+  position: fixed; bottom: 100px; right: 28px;
+  width: 380px; height: 560px;
+  background: var(--deep);
+  border: 1px solid var(--green);
+  box-shadow: var(--green-glow), 0 20px 60px rgba(0,0,0,0.8);
+  z-index: 999; display: flex; flex-direction: column;
+  transform: scale(0.95) translateY(20px); opacity: 0;
+  pointer-events: none; transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+  overflow: hidden;
+}
+.chatbot-window.open { transform: scale(1) translateY(0); opacity: 1; pointer-events: all; }
+.chatbot-window::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--green), transparent); }
+.chat-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; background: var(--panel); }
+.chat-ai-avatar { width: 36px; height: 36px; background: linear-gradient(135deg, var(--green2), #002211); border: 1px solid var(--green); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 11px; font-weight: 900; color: var(--black); flex-shrink: 0; }
+.chat-ai-name { font-family: var(--display); font-size: 12px; font-weight: 700; letter-spacing: 2px; color: var(--green); text-shadow: 0 0 10px var(--green); }
+.chat-ai-status { font-family: var(--mono); font-size: 9px; color: var(--text-dim); letter-spacing: 1px; margin-top: 2px; display: flex; align-items: center; gap: 4px; }
+.online-dot { width: 5px; height: 5px; background: var(--green); border-radius: 50%; animation: pulse 2s infinite; }
+.chat-close { margin-left: auto; background: transparent; border: none; color: var(--text-dim); cursor: pointer; padding: 4px; transition: color 0.2s; font-size: 18px; line-height: 1; }
+.chat-close:hover { color: var(--red); }
+.chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; }
+.chat-messages::-webkit-scrollbar { width: 2px; }
+.chat-messages::-webkit-scrollbar-thumb { background: var(--border); }
+.msg { display: flex; gap: 10px; align-items: flex-start; animation: msgIn 0.3s ease; }
+@keyframes msgIn { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+.msg.user { flex-direction: row-reverse; }
+.msg-avatar { width: 28px; height: 28px; border-radius: 3px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 10px; font-weight: 700; }
+.msg-avatar.ai { background: linear-gradient(135deg, var(--green2), #002211); border: 1px solid var(--green); color: var(--black); }
+.msg-avatar.user { background: var(--panel2); border: 1px solid var(--border); color: var(--text); }
+.msg-bubble { max-width: 260px; padding: 10px 14px; border-radius: 2px; font-size: 12px; line-height: 1.5; letter-spacing: 0.3px; }
+.msg.ai .msg-bubble { background: var(--panel2); border: 1px solid var(--border); border-left: 2px solid var(--green); color: var(--text); }
+.msg.user .msg-bubble { background: var(--green-dim); border: 1px solid var(--green); color: var(--green); font-family: var(--mono); font-size: 11px; text-align: right; }
+.msg-time { font-family: var(--mono); font-size: 9px; color: var(--text-dim); margin-top: 4px; letter-spacing: 1px; }
+.msg.ai .msg-time { text-align: left; } .msg.user .msg-time { text-align: right; }
+.typing-indicator { display: flex; gap: 4px; padding: 10px 14px; background: var(--panel2); border: 1px solid var(--border); border-left: 2px solid var(--green); width: fit-content; border-radius: 2px; }
+.typing-dot { width: 5px; height: 5px; background: var(--green); border-radius: 50%; animation: typingBounce 1.4s infinite; }
+.typing-dot:nth-child(2){animation-delay:0.2s;} .typing-dot:nth-child(3){animation-delay:0.4s;}
+@keyframes typingBounce { 0%,60%,100%{transform:translateY(0);opacity:0.5;} 30%{transform:translateY(-5px);opacity:1;} }
+.chat-suggestions { display: flex; gap: 6px; padding: 0 16px 10px; flex-wrap: wrap; }
+.chat-input-area { padding: 12px 16px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: center; background: var(--panel); }
+.chat-input { flex: 1; background: var(--deep); border: 1px solid var(--border); color: var(--text); font-family: var(--mono); font-size: 11px; padding: 10px 14px; outline: none; border-radius: 2px; letter-spacing: 0.5px; transition: border-color 0.2s; }
+.chat-input:focus { border-color: var(--green); box-shadow: 0 0 10px rgba(0,255,136,0.1); }
+.chat-input::placeholder { color: var(--text-dim); }
+.chat-send { width: 38px; height: 38px; background: var(--green); border: none; border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
+.chat-send:hover { background: white; }
+.chat-send svg { width: 16px; height: 16px; color: var(--black); }
+.portfolio-summary { display: flex; justify-content: space-around; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.port-stat { text-align: center; }
+.port-stat-val { font-family: var(--display); font-size: 18px; font-weight: 700; color: var(--green); letter-spacing: 1px; }
+.port-stat-val.neg { color: var(--red); }
+.port-stat-label { font-family: var(--mono); font-size: 9px; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; margin-top: 2px; }
+
+/* NOTIFICATIONS PANEL */
+.notif-panel {
+  position: fixed; top: 64px; right: 20px;
+  width: 320px; background: var(--panel);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--red);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.7);
+  z-index: 200;
+  transform: translateY(-10px) scale(0.97);
+  opacity: 0; pointer-events: none;
+  transition: all 0.25s;
+}
+.notif-panel.open { transform: translateY(0) scale(1); opacity: 1; pointer-events: all; }
+.notif-panel-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.notif-panel-title { font-family: var(--display); font-size: 10px; letter-spacing: 2px; color: var(--red); font-weight: 700; }
+.notif-clear { font-family: var(--mono); font-size: 9px; color: var(--text-dim); cursor: pointer; letter-spacing: 1px; background: none; border: none; text-transform: uppercase; transition: color 0.2s; }
+.notif-clear:hover { color: var(--green); }
+.notif-item { padding: 12px 16px; border-bottom: 1px solid rgba(15,48,64,0.4); display: flex; gap: 10px; cursor: pointer; transition: background 0.2s; }
+.notif-item:hover { background: rgba(0,255,136,0.03); }
+.notif-dot-sm { width: 6px; height: 6px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+.notif-text { font-size: 12px; color: var(--text); line-height: 1.4; }
+.notif-time { font-family: var(--mono); font-size: 9px; color: var(--text-dim); margin-top: 2px; letter-spacing: 1px; }
+
+/* ANIMATE-IN */
+.animate-in { animation: countUp 0.6s ease forwards; }
+@keyframes countUp { from{opacity:0;transform:translateY(10px);} to{opacity:1;transform:translateY(0);} }
+</style>
+</head>
+<body>
+
+<!-- TOAST CONTAINER -->
+<div id="toastContainer"></div>
+
+<!-- ==================== LOGIN PAGE ==================== -->
+<div id="loginPage">
+  <div class="login-bg-anim">
+    <div class="login-ray"></div>
+    <div class="login-ray"></div>
+    <div class="login-ray"></div>
+    <div class="login-ray"></div>
+    <div class="login-ray"></div>
+    <div class="login-particles" id="particles"></div>
+  </div>
+
+  <div class="login-card">
+    <div class="card-corner-tl"></div>
+
+    <div class="login-header">
+      <div class="login-logo">NEXUS</div>
+      <div class="login-tagline">AI · Investment · Intelligence · System</div>
+      <div class="login-status-row">
+        <span class="status-dot-sm"></span>
+        ALL SYSTEMS OPERATIONAL
+        <span style="color:var(--text-dim);margin:0 6px">·</span>
+        <span id="loginClock" style="color:var(--text-dim)">--:--</span>
+      </div>
+    </div>
+
+    <div class="login-body">
+      <div class="login-error-msg" id="loginError">
+        ⚠ ACCESS DENIED — Invalid credentials
+      </div>
+
+      <label class="login-form-label">Access ID</label>
+      <div class="login-input-wrap">
+        <svg class="login-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <input class="login-input" id="loginUser" type="text" placeholder="Enter your access ID" autocomplete="username">
+      </div>
+
+      <label class="login-form-label">Security Key</label>
+      <div class="login-input-wrap">
+        <svg class="login-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <input class="login-input" id="loginPass" type="password" placeholder="••••••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+        <button class="login-input-toggle" onclick="togglePass(this)" tabindex="-1">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+
+      <div class="login-options">
+        <label class="login-remember">
+          <input type="checkbox" class="login-checkbox" id="rememberMe" checked>
+          REMEMBER ACCESS
+        </label>
+        <a class="login-forgot" onclick="toast('Password reset link sent to registered email','info')">FORGOT KEY?</a>
+      </div>
+
+      <button class="login-submit" id="loginBtn" onclick="doLogin()">
+        <span id="loginBtnText">INITIALIZE SESSION</span>
+        <span class="login-loading" id="loginLoader">
+          <span class="login-spinner"></span>
+          AUTHENTICATING...
+        </span>
+      </button>
+    </div>
+
+    <div class="login-footer">
+      <span class="login-footer-note">🔒 256-BIT ENCRYPTED · MFA ENABLED</span>
+      <button class="login-demo-btn" onclick="demoLogin()">DEMO ACCESS</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DASHBOARD ==================== -->
+<div id="dashboard">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="logo-block">
+      <div class="logo-label"><span class="status-dot-sm" style="display:inline-block;margin-right:6px"></span>System Online</div>
+      <div class="logo-title">NEXUS<br>INVEST</div>
+      <div class="logo-sub">AI · INVESTMENT · INTELLIGENCE</div>
+    </div>
+    <div class="nav">
+      <div class="nav-section-label">Core</div>
+      <div class="nav-item active" onclick="navClick(this,'Dashboard')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="navClick(this,'Markets')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        Markets
+      </div>
+      <div class="nav-item" onclick="navClick(this,'Portfolio')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        Portfolio
+      </div>
+      <div class="nav-item" onclick="navClick(this,'AI Signals')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        AI Signals
+        <span class="nav-badge" id="signalBadge">12</span>
+      </div>
+      <div class="section-divider"></div>
+      <div class="nav-section-label">Tools</div>
+      <div class="nav-item" onclick="navClick(this,'Screener')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Screener
+      </div>
+      <div class="nav-item" onclick="navClick(this,'Analytics')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+        Analytics
+      </div>
+      <div class="nav-item" onclick="navClick(this,'Risk Management')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Risk Mgmt
+        <span class="nav-badge" style="background:var(--red)">!</span>
+      </div>
+      <div class="nav-item" onclick="navClick(this,'Backtest Engine')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+        Backtest
+      </div>
+      <div class="section-divider"></div>
+      <div class="nav-section-label">Reports</div>
+      <div class="nav-item" onclick="navClick(this,'Reports')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Reports
+      </div>
+      <div class="nav-item" onclick="openSettingsModal()">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        Settings
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar" id="userAvatar">AK</div>
+        <div>
+          <div class="user-name" id="userName">ALEX KHAN</div>
+          <div class="user-role">QUANT ANALYST · PRO</div>
+        </div>
+        <button class="logout-btn" onclick="doLogout()" title="Logout">⏻</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-title" id="pageTitle">Investment Intelligence Dashboard</div>
+      <div class="ticker-wrap">
+        <div class="ticker-track">
+          <span class="ticker-item"><span class="ticker-sym">TSLA</span><span class="ticker-up">▲ $248.92 +3.2%</span></span>
+          <span class="ticker-item"><span class="ticker-sym">NVDA</span><span class="ticker-up">▲ $721.44 +5.8%</span></span>
+          <span class="ticker-item"><span class="ticker-sym">AAPL</span><span class="ticker-dn">▼ $182.61 -0.9%</span></span>
+          <span class="ticker-item"><span class="ticker-sym">GOOGL</span><span class="ticker-up">▲ $152.10 +1.4%</span></span>
+          <span class="ticker-item"><span class="ticker-sym">MSFT</span><span class="ticker-dn">▼ $411.22 -0.3%</span></span>
+          <span class="ticker-item"><span class="ticker-sym">BTC</span><span class="ticker-up">▲ $61,420 +2.7%</span></span>
+          <span class="ticker-item"><span class="ticker-sym">ETH</span><span class="ticker-dn">▼ $3,280 -1.1%</span></span>
+          <span class="ticker-item"><span class="ticker-sym">S&P</span><span class="ticker-up">▲ 5,218 +0.8%</span></span>
+          <span class="ticker-item"><span class="ticker-sym">TSLA</span><span class="ticker-up">▲ $248.92 +3.2%</span></span>
+          <span class="ticker-item"><span class="ticker-sym">NVDA</span><span class="ticker-up">▲ $721.44 +5.8%</span></span>
+          <span class="ticker-item"><span class="ticker-sym">AAPL</span><span class="ticker-dn">▼ $182.61 -0.9%</span></span>
+          <span class="ticker-item"><span class="ticker-sym">GOOGL</span><span class="ticker-up">▲ $152.10 +1.4%</span></span>
+          <span class="ticker-item"><span class="ticker-sym">BTC</span><span class="ticker-up">▲ $61,420 +2.7%</span></span>
+        </div>
+      </div>
+      <div class="topbar-clock" id="clock">--:--:--</div>
+      <div class="topbar-actions">
+        <button class="icon-btn" onclick="toggleNotif()" id="notifBtn" title="Notifications">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="notif-dot" id="notifDot"></span>
+        </button>
+        <button class="icon-btn" onclick="openSettingsModal()" title="Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M2 12h4M18 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- NOTIFICATIONS PANEL -->
+    <div class="notif-panel" id="notifPanel">
+      <div class="notif-panel-header">
+        <div class="notif-panel-title">ALERTS · NOTIFICATIONS</div>
+        <button class="notif-clear" onclick="clearNotifs()">CLEAR ALL</button>
+      </div>
+      <div id="notifList">
+        <div class="notif-item"><div class="notif-dot-sm" style="background:var(--red);box-shadow:0 0 6px var(--red)"></div><div><div class="notif-text">Risk Alert: META position at 16.2% — exceeds limit</div><div class="notif-time">2 min ago</div></div></div>
+        <div class="notif-item"><div class="notif-dot-sm" style="background:var(--green);box-shadow:0 0 6px var(--green)"></div><div><div class="notif-text">AI Signal: BUY NVDA — 94% confidence breakout</div><div class="notif-time">8 min ago</div></div></div>
+        <div class="notif-item"><div class="notif-dot-sm" style="background:var(--amber);box-shadow:0 0 6px var(--amber)"></div><div><div class="notif-text">CPI Data release in 2 hours — High volatility expected</div><div class="notif-time">15 min ago</div></div></div>
+        <div class="notif-item"><div class="notif-dot-sm" style="background:var(--cyan);box-shadow:0 0 6px var(--cyan)"></div><div><div class="notif-text">Portfolio rebalanced — 3 positions adjusted automatically</div><div class="notif-time">31 min ago</div></div></div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+      <!-- PAGE HEADER -->
+      <div class="page-header">
+        <div>
+          <div class="page-heading">AI <span>INVESTMENT</span> COMMAND CENTER</div>
+          <div class="page-sub">// REAL-TIME INTELLIGENCE · PREDICTIVE ANALYTICS · AUTONOMOUS SIGNALS</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-outline" onclick="exportReport()">↓ EXPORT</button>
+          <button class="btn btn-green" onclick="openNewPositionModal()">+ NEW POSITION</button>
+        </div>
+      </div>
+
+      <!-- KPI GRID -->
+      <div class="kpi-grid">
+        <div class="kpi-card green animate-in" style="animation-delay:0.1s" onclick="toast('Portfolio deep-dive opening...','info')">
+          <div class="kpi-label"><svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Total Portfolio</div>
+          <div class="kpi-value">$2.48M</div>
+          <div class="kpi-delta"><span class="delta-up">▲ +8.3%</span><span style="color:var(--text-dim);margin-left:6px">vs last month</span></div>
+          <svg class="kpi-sparkline" viewBox="0 0 80 40"><polyline points="0,35 12,28 22,30 34,18 44,22 56,10 68,14 80,6" fill="none" stroke="#00ff88" stroke-width="1.5"/></svg>
+        </div>
+        <div class="kpi-card green animate-in" style="animation-delay:0.2s" onclick="toast("Today's P&L breakdown loading...",'info')">
+          <div class="kpi-label"><svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>Today's P&L</div>
+          <div class="kpi-value">+$42,180</div>
+          <div class="kpi-delta"><span class="delta-up">▲ +1.73%</span><span style="color:var(--text-dim);margin-left:6px">17 trades</span></div>
+          <svg class="kpi-sparkline" viewBox="0 0 80 40"><polyline points="0,30 10,25 20,22 32,15 42,18 54,8 66,12 80,4" fill="none" stroke="#00ff88" stroke-width="1.5"/></svg>
+        </div>
+        <div class="kpi-card red animate-in" style="animation-delay:0.3s" onclick="openModal('riskModal')">
+          <div class="kpi-label"><svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Max Drawdown</div>
+          <div class="kpi-value">-6.2%</div>
+          <div class="kpi-delta"><span class="delta-dn">▼ -1.1%</span><span style="color:var(--text-dim);margin-left:6px">30d window</span></div>
+          <svg class="kpi-sparkline" viewBox="0 0 80 40"><polyline points="0,5 14,10 26,8 36,18 48,14 60,28 70,24 80,32" fill="none" stroke="#ff2244" stroke-width="1.5"/></svg>
+        </div>
+        <div class="kpi-card cyan animate-in" style="animation-delay:0.4s" onclick="toast('AI model performance report loading...','info')">
+          <div class="kpi-label"><svg class="kpi-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>AI Accuracy</div>
+          <div class="kpi-value" style="color:var(--cyan)">87.4%</div>
+          <div class="kpi-delta"><span style="color:var(--cyan)">▲ +2.1%</span><span style="color:var(--text-dim);margin-left:6px">last 90 signals</span></div>
+          <svg class="kpi-sparkline" viewBox="0 0 80 40"><polyline points="0,28 14,22 28,24 40,16 50,12 62,8 74,6 80,4" fill="none" stroke="#00d4ff" stroke-width="1.5"/></svg>
+        </div>
+      </div>
+
+      <!-- MAIN GRID -->
+      <div class="dash-grid">
+        <!-- CHART -->
+        <div class="panel panel-wide">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-dot"></span>Portfolio Performance</div>
+            <div class="panel-controls">
+              <button class="tab-btn" onclick="setTab(this)">1D</button>
+              <button class="tab-btn active" onclick="setTab(this)">1W</button>
+              <button class="tab-btn" onclick="setTab(this)">1M</button>
+              <button class="tab-btn" onclick="setTab(this)">3M</button>
+              <button class="tab-btn" onclick="setTab(this)">1Y</button>
+            </div>
+          </div>
+          <div class="chart-area" style="height:240px"><canvas id="portfolioChart"></canvas></div>
+        </div>
+
+        <!-- SIGNALS -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-dot" style="background:var(--red);box-shadow:0 0 8px var(--red)"></span>AI Signals</div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--green);letter-spacing:1px">LIVE ●</div>
+          </div>
+          <div class="signal-list">
+            <div class="signal-item" onclick="openTradeModal('NVDA','BUY','94%','$721.44')">
+              <div class="signal-icon buy">BUY</div>
+              <div class="signal-body"><div class="signal-sym">NVDA</div><div class="signal-desc">Momentum breakout · RSI 68 · Vol surge</div></div>
+              <div class="signal-conf"><div class="conf-val">94%</div><div class="conf-label">CONFIDENCE</div></div>
+            </div>
+            <div class="signal-item" onclick="openTradeModal('META','SELL','81%','$486.20')">
+              <div class="signal-icon sell">SELL</div>
+              <div class="signal-body"><div class="signal-sym">META</div><div class="signal-desc">Overbought · MACD bearish cross</div></div>
+              <div class="signal-conf"><div class="conf-val sell">81%</div><div class="conf-label">CONFIDENCE</div></div>
+            </div>
+            <div class="signal-item" onclick="openTradeModal('TSLA','BUY','76%','$248.92')">
+              <div class="signal-icon buy">BUY</div>
+              <div class="signal-body"><div class="signal-sym">TSLA</div><div class="signal-desc">Support bounce · AI pattern match</div></div>
+              <div class="signal-conf"><div class="conf-val">76%</div><div class="conf-label">CONFIDENCE</div></div>
+            </div>
+            <div class="signal-item" onclick="openTradeModal('AAPL','HOLD','69%','$182.61')">
+              <div class="signal-icon hold">HOLD</div>
+              <div class="signal-body"><div class="signal-sym">AAPL</div><div class="signal-desc">Consolidation phase · Watch $185</div></div>
+              <div class="signal-conf"><div class="conf-val" style="color:var(--amber)">69%</div><div class="conf-label">CONFIDENCE</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HOLDINGS TABLE -->
+        <div class="panel panel-wide">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-dot"></span>Active Holdings</div>
+            <div class="portfolio-summary" style="border:none;padding:0;gap:24px">
+              <div class="port-stat"><div class="port-stat-val">18</div><div class="port-stat-label">Positions</div></div>
+              <div class="port-stat"><div class="port-stat-val">67%</div><div class="port-stat-label">Invested</div></div>
+              <div class="port-stat"><div class="port-stat-val neg">2</div><div class="port-stat-label">Alerts</div></div>
+            </div>
+          </div>
+          <table class="data-table">
+            <thead><tr><th>SYMBOL</th><th>PRICE</th><th>CHANGE</th><th>VALUE</th><th>WEIGHT</th><th>AI SCORE</th><th>ACTION</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><div class="asset-name">NVDA</div><div class="asset-full">NVIDIA Corp</div></td>
+                <td style="font-family:var(--mono);font-size:12px">$721.44</td>
+                <td><span class="pct-up">▲ +5.8%</span></td>
+                <td style="font-family:var(--mono);font-size:12px">$368,920</td>
+                <td><div class="mini-bar"><div class="mini-bar-fill" style="width:60%"></div></div></td>
+                <td><span style="font-family:var(--mono);font-size:11px;color:var(--green)">●●●●○ 94</span></td>
+                <td><button class="action-btn action-sell" onclick="openTradeModal('NVDA','SELL','94%','$721.44')">SELL</button></td>
+              </tr>
+              <tr>
+                <td><div class="asset-name">TSLA</div><div class="asset-full">Tesla Inc</div></td>
+                <td style="font-family:var(--mono);font-size:12px">$248.92</td>
+                <td><span class="pct-up">▲ +3.2%</span></td>
+                <td style="font-family:var(--mono);font-size:12px">$214,470</td>
+                <td><div class="mini-bar"><div class="mini-bar-fill" style="width:38%"></div></div></td>
+                <td><span style="font-family:var(--mono);font-size:11px;color:var(--green)">●●●○○ 76</span></td>
+                <td><button class="action-btn action-buy" onclick="openTradeModal('TSLA','BUY','76%','$248.92')">BUY+</button></td>
+              </tr>
+              <tr>
+                <td><div class="asset-name">AAPL</div><div class="asset-full">Apple Inc</div></td>
+                <td style="font-family:var(--mono);font-size:12px">$182.61</td>
+                <td><span class="pct-dn">▼ -0.9%</span></td>
+                <td style="font-family:var(--mono);font-size:12px">$198,200</td>
+                <td><div class="mini-bar"><div class="mini-bar-fill" style="width:34%"></div></div></td>
+                <td><span style="font-family:var(--mono);font-size:11px;color:var(--amber)">●●●○○ 69</span></td>
+                <td><button class="action-btn action-sell" onclick="openTradeModal('AAPL','SELL','69%','$182.61')">SELL</button></td>
+              </tr>
+              <tr>
+                <td><div class="asset-name">BTC</div><div class="asset-full">Bitcoin</div></td>
+                <td style="font-family:var(--mono);font-size:12px">$61,420</td>
+                <td><span class="pct-up">▲ +2.7%</span></td>
+                <td style="font-family:var(--mono);font-size:12px">$307,100</td>
+                <td><div class="mini-bar"><div class="mini-bar-fill" style="width:52%"></div></div></td>
+                <td><span style="font-family:var(--mono);font-size:11px;color:var(--green)">●●●●○ 88</span></td>
+                <td><button class="action-btn action-buy" onclick="openTradeModal('BTC','BUY','88%','$61,420')">BUY+</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- RISK GAUGE -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-dot" style="background:var(--amber);box-shadow:0 0 8px var(--amber)"></span>Risk Monitor</div>
+          </div>
+          <div class="market-banner warning">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            VIX ELEVATED — MODERATE RISK
+          </div>
+          <div class="gauge-wrap">
+            <svg class="gauge-svg" viewBox="0 0 180 100">
+              <defs><linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#00ff88"/><stop offset="50%" stop-color="#ffaa00"/><stop offset="100%" stop-color="#ff2244"/></linearGradient></defs>
+              <path d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="#0f3040" stroke-width="12" stroke-linecap="round"/>
+              <path d="M 20 90 A 70 70 0 0 1 160 90" fill="none" stroke="url(#gaugeGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="88"/>
+              <line x1="90" y1="90" x2="118" y2="42" stroke="#ffaa00" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="90" cy="90" r="5" fill="#ffaa00" filter="drop-shadow(0 0 6px #ffaa00)"/>
+              <text x="14" y="104" fill="#00ff88" font-family="'Share Tech Mono'" font-size="9">LOW</text>
+              <text x="152" y="104" fill="#ff2244" font-family="'Share Tech Mono'" font-size="9">HIGH</text>
+            </svg>
+            <div class="gauge-value">58</div>
+            <div class="gauge-label">RISK INDEX</div>
+            <div class="risk-level">MODERATE</div>
+            <div class="gauge-bars">
+              <div class="gauge-bar-row"><div class="gauge-bar-label">VOLATILITY</div><div class="gauge-bar-track"><div class="gauge-bar-fill" style="width:62%;background:linear-gradient(90deg,var(--green),var(--amber))"></div></div><div class="gauge-bar-val" style="color:var(--amber)">62%</div></div>
+              <div class="gauge-bar-row"><div class="gauge-bar-label">LEVERAGE</div><div class="gauge-bar-track"><div class="gauge-bar-fill" style="width:35%;background:var(--green)"></div></div><div class="gauge-bar-val" style="color:var(--green)">1.4x</div></div>
+              <div class="gauge-bar-row"><div class="gauge-bar-label">EXPOSURE</div><div class="gauge-bar-track"><div class="gauge-bar-fill" style="width:67%;background:linear-gradient(90deg,var(--green),var(--amber))"></div></div><div class="gauge-bar-val" style="color:var(--amber)">67%</div></div>
+              <div class="gauge-bar-row"><div class="gauge-bar-label">DRAWDOWN</div><div class="gauge-bar-track"><div class="gauge-bar-fill" style="width:28%;background:var(--green)"></div></div><div class="gauge-bar-val" style="color:var(--green)">6.2%</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM GRID -->
+      <div class="bottom-grid">
+        <!-- AI PREDICTIONS -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-dot"></span>AI Prediction Engine</div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:1px">24H OUTLOOK</div>
+          </div>
+          <div class="prediction-bars">
+            <div class="pred-row"><div class="pred-sym">NVDA</div><div class="pred-track" onclick="openTradeModal('NVDA','BUY','78%','$721.44')"><div class="pred-fill-buy" style="width:78%"></div></div><div class="pred-pct buy">78% ▲</div></div>
+            <div class="pred-row"><div class="pred-sym">TSLA</div><div class="pred-track" onclick="openTradeModal('TSLA','BUY','64%','$248.92')"><div class="pred-fill-buy" style="width:64%"></div></div><div class="pred-pct buy">64% ▲</div></div>
+            <div class="pred-row"><div class="pred-sym">META</div><div class="pred-track" onclick="openTradeModal('META','SELL','72%','$486.20')"><div class="pred-fill-sell" style="width:72%"></div></div><div class="pred-pct sell">72% ▼</div></div>
+            <div class="pred-row"><div class="pred-sym">AAPL</div><div class="pred-track" onclick="openTradeModal('AAPL','BUY','51%','$182.61')"><div class="pred-fill-buy" style="width:51%"></div></div><div class="pred-pct buy">51% ▲</div></div>
+            <div class="pred-row"><div class="pred-sym">BTC</div><div class="pred-track" onclick="openTradeModal('BTC','BUY','83%','$61,420')"><div class="pred-fill-buy" style="width:83%"></div></div><div class="pred-pct buy">83% ▲</div></div>
+            <div class="pred-row"><div class="pred-sym">MSFT</div><div class="pred-track" onclick="openTradeModal('MSFT','SELL','58%','$411.22')"><div class="pred-fill-sell" style="width:58%"></div></div><div class="pred-pct sell">58% ▼</div></div>
+            <div class="pred-row"><div class="pred-sym">AMZN</div><div class="pred-track" onclick="openTradeModal('AMZN','BUY','71%','$185.60')"><div class="pred-fill-buy" style="width:71%"></div></div><div class="pred-pct buy">71% ▲</div></div>
+          </div>
+        </div>
+
+        <!-- HEATMAP -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-dot"></span>Market Heatmap</div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--text-dim)">S&P 500 SECTORS</div>
+          </div>
+          <div class="heatmap-grid" id="heatmap"></div>
+        </div>
+
+        <!-- LIVE ACTIVITY -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-dot" style="animation:pulse 1s infinite"></span>Live Activity</div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--green);letter-spacing:1px">REAL-TIME</div>
+          </div>
+          <div class="activity-list" id="activityFeed">
+            <div class="activity-item"><div class="activity-dot green"></div><div><div class="activity-msg">AI Signal: <strong style="color:var(--green)">BUY NVDA</strong> — Breakout confirmed at $718</div><div class="activity-time">09:42:18 AM</div></div></div>
+            <div class="activity-item"><div class="activity-dot red"></div><div><div class="activity-msg">Risk Alert: <strong style="color:var(--red)">META</strong> position exceeds 15% threshold</div><div class="activity-time">09:38:44 AM</div></div></div>
+            <div class="activity-item"><div class="activity-dot cyan"></div><div><div class="activity-msg">Portfolio rebalanced — 3 positions adjusted</div><div class="activity-time">09:31:02 AM</div></div></div>
+            <div class="activity-item"><div class="activity-dot amber"></div><div><div class="activity-msg">AI Model updated — Accuracy improved to 87.4%</div><div class="activity-time">09:15:30 AM</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========= CHATBOT ========= -->
+<button class="chatbot-fab" id="chatFab" onclick="toggleChat()">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+  <span class="chatbot-badge" id="chatBadge">1</span>
+</button>
+<div class="chatbot-window" id="chatWindow">
+  <div class="chat-header">
+    <div class="chat-ai-avatar">NX</div>
+    <div>
+      <div class="chat-ai-name">NEXUS AI ASSISTANT</div>
+      <div class="chat-ai-status"><span class="online-dot"></span> Online · Investment Intelligence</div>
+    </div>
+    <button class="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-messages" id="chatMessages">
+    <div class="msg ai">
+      <div class="msg-avatar ai">NX</div>
+      <div><div class="msg-bubble">Hello! I'm NEXUS, your AI investment assistant. I can analyze your portfolio, generate trade signals, explain market conditions, and provide real-time insights. How can I help you today?</div><div class="msg-time">System Online</div></div>
+    </div>
+  </div>
+  <div class="chat-suggestions" id="chatSuggestions">
+    <button class="suggestion-chip" onclick="sendSuggestion(this)">Portfolio Analysis</button>
+    <button class="suggestion-chip" onclick="sendSuggestion(this)">Top Buy Signals</button>
+    <button class="suggestion-chip" onclick="sendSuggestion(this)">Risk Assessment</button>
+    <button class="suggestion-chip" onclick="sendSuggestion(this)">BTC Forecast</button>
+  </div>
+  <div class="chat-input-area">
+    <input class="chat-input" id="chatInput" placeholder="Ask NEXUS anything..." onkeydown="if(event.key==='Enter')sendMessage()">
+    <button class="chat-send" onclick="sendMessage()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+  </div>
+</div>
+
+<!-- ========= MODALS ========= -->
+
+<!-- NEW POSITION MODAL -->
+<div class="modal-overlay" id="newPositionModal" onclick="closeModalOutside(event,'newPositionModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">+ Open New Position</div>
+      <button class="modal-close" onclick="closeModal('newPositionModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row-2">
+        <div class="form-row" style="margin-bottom:0">
+          <label class="form-label">Symbol</label>
+          <input class="form-input" id="np-symbol" placeholder="e.g. AAPL" style="text-transform:uppercase">
+        </div>
+        <div class="form-row" style="margin-bottom:0">
+          <label class="form-label">Direction</label>
+          <select class="form-select" id="np-direction"><option value="BUY">BUY LONG</option><option value="SELL">SELL SHORT</option></select>
+        </div>
+      </div>
+      <div style="height:16px"></div>
+      <div class="form-row-2">
+        <div class="form-row" style="margin-bottom:0">
+          <label class="form-label">Quantity</label>
+          <input class="form-input" id="np-qty" type="number" placeholder="100" min="1">
+        </div>
+        <div class="form-row" style="margin-bottom:0">
+          <label class="form-label">Order Type</label>
+          <select class="form-select" id="np-type"><option>MARKET</option><option>LIMIT</option><option>STOP</option><option>STOP-LIMIT</option></select>
+        </div>
+      </div>
+      <div style="height:16px"></div>
+      <div class="form-row">
+        <label class="form-label">Limit Price (optional)</label>
+        <input class="form-input" id="np-price" placeholder="$ 0.00">
+      </div>
+      <div class="form-row">
+        <label class="form-label">Stop Loss</label>
+        <input class="form-input" id="np-stop" placeholder="$ 0.00">
+      </div>
+      <div class="form-row" style="margin-bottom:0">
+        <label class="form-label">Take Profit</label>
+        <input class="form-input" id="np-tp" placeholder="$ 0.00">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline-dim" onclick="closeModal('newPositionModal')">CANCEL</button>
+      <button class="btn btn-green" onclick="submitNewPosition()">EXECUTE ORDER</button>
+    </div>
+  </div>
+</div>
+
+<!-- TRADE SIGNAL MODAL -->
+<div class="modal-overlay" id="tradeModal" onclick="closeModalOutside(event,'tradeModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="tradeModalTitle">Trade Signal</div>
+      <button class="modal-close" onclick="closeModal('tradeModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:var(--deep);border:1px solid var(--border);padding:16px;margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <span style="font-family:var(--mono);font-size:11px;color:var(--text-dim);letter-spacing:2px">AI RECOMMENDATION</span>
+          <span id="tradeSignalType" style="font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:2px">BUY</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div><div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:2px;margin-bottom:4px">SYMBOL</div><div id="tradeSymbol" style="font-family:var(--display);font-size:20px;font-weight:700;color:var(--green)">--</div></div>
+          <div><div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:2px;margin-bottom:4px">PRICE</div><div id="tradePrice" style="font-family:var(--mono);font-size:18px;color:var(--text)">--</div></div>
+          <div><div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:2px;margin-bottom:4px">AI CONFIDENCE</div><div id="tradeConf" style="font-family:var(--display);font-size:18px;font-weight:700;color:var(--green)">--</div></div>
+          <div><div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:2px;margin-bottom:4px">RISK LEVEL</div><div style="font-family:var(--mono);font-size:14px;color:var(--amber)">MODERATE</div></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Quantity</label>
+        <input class="form-input" id="tradeQty" type="number" placeholder="Enter quantity" min="1">
+      </div>
+      <div class="form-row" style="margin-bottom:0">
+        <label class="form-label">Notes (optional)</label>
+        <input class="form-input" id="tradeNote" placeholder="Trade rationale...">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline-dim" onclick="closeModal('tradeModal')">DISMISS</button>
+      <button class="btn btn-outline-red" onclick="rejectSignal()">REJECT</button>
+      <button class="btn btn-green" id="tradeExecuteBtn" onclick="executeSignal()">EXECUTE</button>
+    </div>
+  </div>
+</div>
+
+<!-- RISK DETAIL MODAL -->
+<div class="modal-overlay" id="riskModal" onclick="closeModalOutside(event,'riskModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" style="color:var(--amber)">⚠ Risk Analysis Report</div>
+      <button class="modal-close" onclick="closeModal('riskModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);letter-spacing:1px;margin-bottom:16px">GENERATED: <span style="color:var(--green)" id="riskTime"></span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+        <div style="background:var(--deep);border:1px solid var(--border);padding:14px"><div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);margin-bottom:6px">MAX DRAWDOWN</div><div style="font-family:var(--display);font-size:22px;font-weight:700;color:var(--red)">-6.2%</div></div>
+        <div style="background:var(--deep);border:1px solid var(--border);padding:14px"><div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);margin-bottom:6px">SHARPE RATIO</div><div style="font-family:var(--display);font-size:22px;font-weight:700;color:var(--green)">1.84</div></div>
+        <div style="background:var(--deep);border:1px solid var(--border);padding:14px"><div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);margin-bottom:6px">VAR (95%)</div><div style="font-family:var(--display);font-size:22px;font-weight:700;color:var(--amber)">$24,800</div></div>
+        <div style="background:var(--deep);border:1px solid var(--border);padding:14px"><div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);margin-bottom:6px">BETA</div><div style="font-family:var(--display);font-size:22px;font-weight:700;color:var(--cyan)">1.12</div></div>
+      </div>
+      <div style="background:var(--red-dim);border:1px solid var(--red);padding:12px;border-radius:2px">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--red);letter-spacing:1px;margin-bottom:6px">⚠ RISK WARNINGS</div>
+        <div style="font-size:12px;color:var(--text);line-height:1.6">• META concentration at 16.2% — exceeds 15% limit<br>• Tech sector overweight at 58% of portfolio<br>• VIX elevated — consider defensive hedging</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline-dim" onclick="closeModal('riskModal')">CLOSE</button>
+      <button class="btn btn-outline" onclick="toast('Rebalancing portfolio...','info');closeModal('riskModal')">AUTO-REBALANCE</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal" onclick="closeModalOutside(event,'settingsModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">System Settings</div>
+      <button class="modal-close" onclick="closeModal('settingsModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label class="form-label">Display Name</label>
+        <input class="form-input" id="set-name" value="ALEX KHAN">
+      </div>
+      <div class="form-row">
+        <label class="form-label">Risk Threshold (%)</label>
+        <input class="form-input" id="set-risk" type="number" value="15">
+      </div>
+      <div class="form-row">
+        <label class="form-label">AI Signal Confidence Minimum</label>
+        <select class="form-select" id="set-conf"><option>60%</option><option selected>70%</option><option>80%</option><option>90%</option></select>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Alert Sound</label>
+        <select class="form-select"><option selected>Enabled</option><option>Disabled</option></select>
+      </div>
+      <div class="form-row" style="margin-bottom:0">
+        <label class="form-label">Theme Accent</label>
+        <select class="form-select"><option selected>Green + Red (Default)</option><option>Cyan + Amber</option><option>Pure Green</option></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline-dim" onclick="closeModal('settingsModal')">CANCEL</button>
+      <button class="btn btn-green" onclick="saveSettings()">SAVE SETTINGS</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+// ===========================
+//  PARTICLES
+// ===========================
+(function(){
+  const c = document.getElementById('particles');
+  for(let i=0;i<30;i++){
+    const p = document.createElement('div');
+    p.className='particle';
+    p.style.left = Math.random()*100+'%';
+    p.style.width = p.style.height = (Math.random()*2+1)+'px';
+    p.style.animationDuration = (Math.random()*8+6)+'s';
+    p.style.animationDelay = (Math.random()*8)+'s';
+    p.style.setProperty('--drift',(Math.random()*80-40)+'px');
+    c.appendChild(p);
+  }
+})();
+
+// ===========================
+//  CLOCK
+// ===========================
+function updateClock(){
+  const n=new Date();
+  const t=n.toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'})+' EST';
+  const el=document.getElementById('clock');
+  if(el) el.textContent=t;
+  const lc=document.getElementById('loginClock');
+  if(lc) lc.textContent=n.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:false});
+}
+setInterval(updateClock,1000); updateClock();
+
+// ===========================
+//  TOAST
+// ===========================
+function toast(msg, type='green'){
+  const c=document.getElementById('toastContainer');
+  const d=document.createElement('div');
+  d.className='toast '+(type==='error'?'error':type==='warn'?'warn':type==='info'?'info':'');
+  d.textContent=msg;
+  c.appendChild(d);
+  setTimeout(()=>d.remove(),3000);
+}
+
+// ===========================
+//  LOGIN
+// ===========================
+const VALID_USERS = { 'admin':'nexus2024', 'demo':'demo', 'alex':'invest123' };
+
+function togglePass(btn){
+  const inp=document.getElementById('loginPass');
+  inp.type = inp.type==='password'?'text':'password';
+}
+
+function demoLogin(){
+  document.getElementById('loginUser').value='demo';
+  document.getElementById('loginPass').value='demo';
+  doLogin();
+}
+
+function doLogin(){
+  const user=document.getElementById('loginUser').value.trim().toLowerCase();
+  const pass=document.getElementById('loginPass').value;
+  const errEl=document.getElementById('loginError');
+  const btnText=document.getElementById('loginBtnText');
+  const loader=document.getElementById('loginLoader');
+
+  if(!user||!pass){ errEl.style.display='block'; errEl.textContent='⚠ Please enter your Access ID and Security Key'; return; }
+
+  // Show loading
+  btnText.style.display='none';
+  loader.style.display='flex';
+  errEl.style.display='none';
+
+  setTimeout(()=>{
+    if(VALID_USERS[user]===pass){
+      // Set username display
+      const nameMap={'admin':'SYSTEM ADMIN','demo':'DEMO USER','alex':'ALEX KHAN'};
+      const nm=nameMap[user]||(user.toUpperCase());
+      document.getElementById('userName').textContent=nm;
+      document.getElementById('userAvatar').textContent=nm.split(' ').map(w=>w[0]).join('').slice(0,2);
+
+      // Transition to dashboard
+      document.getElementById('loginPage').classList.add('hidden');
+      const dash=document.getElementById('dashboard');
+      dash.style.display='block';
+      setTimeout(()=>{
+        dash.classList.add('visible');
+        document.getElementById('sidebar').classList.add('visible');
+        document.getElementById('chatFab').classList.add('visible');
+      },100);
+
+      initDashboard();
+      toast(`Welcome back, ${nm}! Session initialized.`,'green');
+    } else {
+      btnText.style.display='block';
+      loader.style.display='none';
+      errEl.style.display='block';
+      errEl.textContent='⚠ ACCESS DENIED — Invalid credentials. Try: demo / demo';
+      document.getElementById('loginPass').value='';
+      document.getElementById('loginPass').style.borderColor='var(--red)';
+      setTimeout(()=>document.getElementById('loginPass').style.borderColor='',2000);
+    }
+  },1400);
+}
+
+function doLogout(){
+  if(confirm('Terminate session and return to login?')){
+    toast('Session terminated. Goodbye.','warn');
+    setTimeout(()=>{
+      document.getElementById('dashboard').classList.remove('visible');
+      document.getElementById('sidebar').classList.remove('visible');
+      document.getElementById('chatFab').classList.remove('visible');
+      setTimeout(()=>{
+        document.getElementById('dashboard').style.display='none';
+        document.getElementById('loginPage').classList.remove('hidden');
+        document.getElementById('loginUser').value='';
+        document.getElementById('loginPass').value='';
+        document.getElementById('loginBtnText').style.display='block';
+        document.getElementById('loginLoader').style.display='none';
+      },400);
+    },600);
+  }
+}
+
+// ===========================
+//  DASHBOARD INIT
+// ===========================
+let chartInstance = null;
+function initDashboard(){
+  buildChart();
+  buildHeatmap();
+  startActivityFeed();
+}
+
+// ===========================
+//  CHART
+// ===========================
+const chartDatasets = {
+  '1D': [2440000,2451000,2448000,2455000,2462000,2459000,2471000,2480000],
+  '1W': [2150000,2180000,2162000,2210000,2240000,2290000,2340000,2480000],
+  '1M': [2020000,2080000,2120000,2180000,2210000,2260000,2380000,2480000],
+  '3M': [1800000,1920000,2050000,2100000,2200000,2300000,2400000,2480000],
+  '1Y': [1500000,1620000,1750000,1900000,2050000,2180000,2350000,2480000],
+};
+const chartLabels = {
+  '1D':['9AM','10AM','11AM','12PM','1PM','2PM','3PM','4PM'],
+  '1W':['Mon','Tue','Wed','Thu','Fri','Mon','Tue','Wed'],
+  '1M':['W1','W2','W3','W4','W5','W6','W7','W8'],
+  '3M':['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug'],
+  '1Y':['Q2 23','Q3 23','Q4 23','Q1 24','Q2 24','Q3 24','Q4 24','Q1 25'],
+};
+
+function buildChart(period='1W'){
+  const ctx=document.getElementById('portfolioChart').getContext('2d');
+  if(chartInstance){chartInstance.destroy();}
+  const g=ctx.createLinearGradient(0,0,0,220);
+  g.addColorStop(0,'rgba(0,255,136,0.28)'); g.addColorStop(1,'rgba(0,255,136,0)');
+  const g2=ctx.createLinearGradient(0,0,0,220);
+  g2.addColorStop(0,'rgba(255,34,68,0.12)'); g2.addColorStop(1,'rgba(255,34,68,0)');
+  const bench=chartDatasets[period].map((v,i)=>v*0.93+i*8000);
+  chartInstance=new Chart(ctx,{
+    type:'line',
+    data:{labels:chartLabels[period],datasets:[
+      {label:'Portfolio',data:chartDatasets[period],borderColor:'#00ff88',borderWidth:2,backgroundColor:g,fill:true,tension:0.4,pointBackgroundColor:'#00ff88',pointRadius:3,pointHoverRadius:6,pointBorderColor:'#000',pointBorderWidth:1},
+      {label:'Benchmark (S&P)',data:bench,borderColor:'#ff2244',borderWidth:1.5,backgroundColor:g2,fill:true,tension:0.4,borderDash:[6,3],pointRadius:0,pointHoverRadius:4}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{color:'#5a8090',font:{family:'Share Tech Mono',size:10},boxWidth:16,padding:16}},
+        tooltip:{backgroundColor:'#071218',borderColor:'#0f3040',borderWidth:1,titleColor:'#00ff88',bodyColor:'#c8e8f0',titleFont:{family:'Share Tech Mono',size:11},bodyFont:{family:'Rajdhani',size:13},callbacks:{label:c=>' $'+(c.raw/1000000).toFixed(2)+'M'}}},
+      scales:{
+        x:{grid:{color:'rgba(15,48,64,0.5)'},ticks:{color:'#5a8090',font:{family:'Share Tech Mono',size:9}},border:{display:false}},
+        y:{grid:{color:'rgba(15,48,64,0.5)'},ticks:{color:'#5a8090',font:{family:'Share Tech Mono',size:9},callback:v=>'$'+(v/1000000).toFixed(1)+'M'},border:{display:false}}
+      }
+    }
+  });
+}
+
+// ===========================
+//  HEATMAP
+// ===========================
+function buildHeatmap(){
+  const sectors=[
+    {sym:'NVDA',pct:'+5.8'},{sym:'TSLA',pct:'+3.2'},{sym:'AMZN',pct:'+2.1'},
+    {sym:'GOOGL',pct:'+1.4'},{sym:'BTC',pct:'+2.7'},{sym:'MSFT',pct:'-0.3'},
+    {sym:'AAPL',pct:'-0.9'},{sym:'META',pct:'-2.1'},{sym:'NFLX',pct:'+1.8'},
+    {sym:'JPM',pct:'+0.6'},{sym:'GS',pct:'-0.4'},{sym:'AMD',pct:'+4.2'},
+    {sym:'CRM',pct:'+1.1'},{sym:'SPOT',pct:'-1.6'},
+  ];
+  const hm=document.getElementById('heatmap'); hm.innerHTML='';
+  sectors.forEach(s=>{
+    const pct=parseFloat(s.pct);
+    const intensity=Math.min(Math.abs(pct)/6,1);
+    let bg,color;
+    if(pct>0){const g=Math.floor(100+intensity*155);bg=`rgba(0,${g},${Math.floor(g*0.5)},${0.15+intensity*0.35})`;color='#00ff88';}
+    else{const r=Math.floor(150+intensity*105);bg=`rgba(${r},0,${Math.floor(r*0.2)},${0.15+intensity*0.35})`;color='#ff2244';}
+    const cell=document.createElement('div');
+    cell.className='hm-cell';
+    cell.style.cssText=`background:${bg};border:1px solid ${color}40;color:${color};`;
+    cell.innerHTML=`<div>${s.sym}</div><div style="font-size:7px">${s.pct}%</div>`;
+    cell.title=`${s.sym}: ${s.pct}%`;
+    cell.onclick=()=>openTradeModal(s.sym,pct>0?'BUY':'SELL',(Math.abs(pct)*10+50)+'%','$---');
+    hm.appendChild(cell);
+  });
+}
+
+// ===========================
+//  NAV
+// ===========================
+function navClick(el,page){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('pageTitle').textContent=page+' — NEXUS AI';
+  toast(`Navigating to ${page}`,'info');
+}
+
+// ===========================
+//  TAB
+// ===========================
+function setTab(el){
+  const period=el.textContent.trim();
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  buildChart(period);
+  toast(`Chart updated: ${period} view`,'info');
+}
+
+// ===========================
+//  MODALS
+// ===========================
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function closeModalOutside(e,id){ if(e.target.id===id) closeModal(id); }
+
+let currentTrade = {};
+function openTradeModal(sym, dir, conf, price){
+  currentTrade = {sym,dir,conf,price};
+  const isRed = dir==='SELL';
+  document.getElementById('tradeModalTitle').textContent = `${dir} Signal — ${sym}`;
+  document.getElementById('tradeSignalType').textContent = dir;
+  document.getElementById('tradeSignalType').style.color = isRed?'var(--red)':'var(--green)';
+  document.getElementById('tradeSymbol').textContent = sym;
+  document.getElementById('tradeSymbol').style.color = isRed?'var(--red)':'var(--green)';
+  document.getElementById('tradePrice').textContent = price;
+  document.getElementById('tradeConf').textContent = conf;
+  document.getElementById('tradeConf').style.color = isRed?'var(--red)':'var(--green)';
+  document.getElementById('tradeExecuteBtn').textContent = dir==='SELL'?'EXECUTE SELL':'EXECUTE BUY';
+  document.getElementById('tradeExecuteBtn').className = 'btn '+(isRed?'btn-red':'btn-green');
+  document.getElementById('tradeQty').value='';
+  document.getElementById('tradeNote').value='';
+  openModal('tradeModal');
+}
+
+function executeSignal(){
+  const qty=document.getElementById('tradeQty').value;
+  if(!qty||qty<=0){ toast('Please enter a valid quantity','error'); return; }
+  closeModal('tradeModal');
+  toast(`✓ ${currentTrade.dir} ${qty} × ${currentTrade.sym} @ ${currentTrade.price} — Order submitted!`,'green');
+  addActivity('green',`Executed: ${currentTrade.dir} ${qty} × <strong style="color:var(--green)">${currentTrade.sym}</strong> @ ${currentTrade.price}`);
+}
+
+function rejectSignal(){
+  closeModal('tradeModal');
+  toast(`Signal for ${currentTrade.sym} dismissed`,'warn');
+}
+
+function openNewPositionModal(){
+  document.getElementById('np-symbol').value='';
+  document.getElementById('np-qty').value='';
+  document.getElementById('np-price').value='';
+  document.getElementById('np-stop').value='';
+  document.getElementById('np-tp').value='';
+  openModal('newPositionModal');
+}
+
+function submitNewPosition(){
+  const sym=(document.getElementById('np-symbol').value||'').trim().toUpperCase();
+  const qty=document.getElementById('np-qty').value;
+  const dir=document.getElementById('np-direction').value;
+  const type=document.getElementById('np-type').value;
+  if(!sym){ toast('Please enter a symbol','error'); return; }
+  if(!qty||qty<=0){ toast('Please enter a valid quantity','error'); return; }
+  closeModal('newPositionModal');
+  toast(`✓ ${dir} ${qty} × ${sym} — ${type} order placed!`,'green');
+  addActivity('cyan',`New position opened: ${dir} ${qty} × <strong style="color:var(--cyan)">${sym}</strong>`);
+}
+
+function openSettingsModal(){
+  document.getElementById('riskTime').textContent=new Date().toLocaleTimeString();
+  openModal('settingsModal');
+}
+
+function saveSettings(){
+  const name=document.getElementById('set-name').value.trim().toUpperCase();
+  if(name){
+    document.getElementById('userName').textContent=name;
+    document.getElementById('userAvatar').textContent=name.split(' ').map(w=>w[0]).join('').slice(0,2);
+  }
+  closeModal('settingsModal');
+  toast('Settings saved successfully','green');
+}
+
+// ===========================
+//  NOTIFICATIONS
+// ===========================
+let notifOpen=false;
+function toggleNotif(){
+  notifOpen=!notifOpen;
+  document.getElementById('notifPanel').classList.toggle('open',notifOpen);
+  document.getElementById('notifDot').style.display=notifOpen?'none':'block';
+}
+function clearNotifs(){
+  document.getElementById('notifList').innerHTML='<div style="padding:20px 16px;font-family:var(--mono);font-size:10px;color:var(--text-dim);text-align:center;letter-spacing:2px">NO ALERTS</div>';
+  toast('All notifications cleared','info');
+}
+document.addEventListener('click',e=>{
+  if(notifOpen && !document.getElementById('notifPanel').contains(e.target) && !document.getElementById('notifBtn').contains(e.target)){
+    notifOpen=false; document.getElementById('notifPanel').classList.remove('open');
+  }
+});
+
+// ===========================
+//  EXPORT
+// ===========================
+function exportReport(){
+  toast('Generating portfolio report PDF...','info');
+  setTimeout(()=>toast('Report exported: NEXUS_Portfolio_Report.pdf','green'),1800);
+}
+
+// ===========================
+//  ACTIVITY FEED
+// ===========================
+const liveEvents=[
+  {type:'green',msg:'AI Signal: <strong style="color:var(--green)">BUY AMZN</strong> — Target $185'},
+  {type:'cyan',msg:'Market scan complete — 248 stocks analyzed'},
+  {type:'red',msg:'Stop-loss triggered: <strong style="color:var(--red)">META</strong> position reduced 5%'},
+  {type:'amber',msg:'Economic data: FOMC minutes release in 45 min'},
+  {type:'green',msg:'AI Signal: <strong style="color:var(--green)">BUY BTC</strong> — On-chain metrics bullish'},
+  {type:'cyan',msg:'Portfolio rebalancing complete — Sharpe improved 0.04'},
+];
+let evtIdx=0;
+function addActivity(type,msg){
+  const feed=document.getElementById('activityFeed');
+  if(!feed) return;
+  const now=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const item=document.createElement('div');
+  item.className='activity-item';
+  item.innerHTML=`<div class="activity-dot ${type}"></div><div><div class="activity-msg">${msg}</div><div class="activity-time">${now}</div></div>`;
+  feed.insertBefore(item,feed.firstChild);
+  if(feed.children.length>8) feed.removeChild(feed.lastChild);
+}
+function startActivityFeed(){
+  setInterval(()=>{
+    const e=liveEvents[evtIdx%liveEvents.length];
+    addActivity(e.type,e.msg); evtIdx++;
+  },5000);
+}
+
+// ===========================
+//  CHATBOT
+// ===========================
+let chatOpen=false;
+function toggleChat(){
+  chatOpen=!chatOpen;
+  document.getElementById('chatWindow').classList.toggle('open',chatOpen);
+  if(chatOpen){ document.getElementById('chatBadge').style.display='none'; document.getElementById('chatInput').focus(); }
+}
+function getTime(){ return new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}); }
+function addMessage(text,isUser){
+  const msgs=document.getElementById('chatMessages');
+  const d=document.createElement('div');
+  d.className=`msg ${isUser?'user':'ai'}`;
+  d.innerHTML=`<div class="msg-avatar ${isUser?'user':'ai'}">${isUser?document.getElementById('userAvatar').textContent:'NX'}</div><div><div class="msg-bubble">${text}</div><div class="msg-time">${getTime()}</div></div>`;
+  msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+}
+function showTyping(){
+  const msgs=document.getElementById('chatMessages');
+  const d=document.createElement('div');
+  d.className='msg ai'; d.id='typingMsg';
+  d.innerHTML=`<div class="msg-avatar ai">NX</div><div><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;
+  msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+}
+function removeTyping(){ const t=document.getElementById('typingMsg'); if(t)t.remove(); }
+const aiResponses={
+  default:['Based on my analysis, I detect strong momentum signals in tech. NVDA and TSLA show bullish patterns with confidence scores above 90%.','Your portfolio has a 67% deployment rate with a risk index of 58/100. I recommend monitoring AAPL at the $185 support level.','The AI prediction engine analyzed 1,247 data points across 48 indicators. Momentum is shifting toward growth assets.','Risk assessment complete: Max drawdown 6.2% — within parameters. Consider reducing META exposure given bearish MACD crossover.','Market sentiment: BULLISH (68% consensus). Key catalysts: dovish Fed stance, strong tech earnings, BTC institutional accumulation.'],
+  portfolio:'Your portfolio is performing excellently. Total value: **$2.48M** (+8.3% MoM). Top performers: NVDA (+5.8%), BTC (+2.7%), TSLA (+3.2%). Consider rebalancing crypto exposure to 15% of total.',
+  buy:'Top buy signals right now:\n\n• NVDA — 94% confidence. Momentum breakout at $718 with high volume\n• BTC — 83% confidence. On-chain metrics bullish, institutional buying\n• AMZN — 71% confidence. Technical bounce from strong support zone',
+  risk:'Risk Assessment:\n\n• Overall Risk Index: 58/100 (MODERATE)\n• Volatility: 62% — elevated\n• Max Drawdown: 6.2% — within healthy range\n• Leverage: 1.4x — keep below 2x\n• ⚠ META position may exceed 15% threshold',
+  btc:'Bitcoin (24H Outlook):\n\n• Current: $61,420 (+2.7%)\n• AI Prediction: 83% probability upward\n• Resistance: $65,000\n• Support zone: $58,500–$60,000\n• Sentiment: Bullish — institutional accumulation detected\n• Rec: HOLD or ADD at current levels',
+};
+function getResponse(input){
+  const low=input.toLowerCase();
+  if(low.match(/portfolio|holding|position|value/)) return aiResponses.portfolio;
+  if(low.match(/buy|signal|long|best stock/)) return aiResponses.buy;
+  if(low.match(/risk|drawdown|safe|danger/)) return aiResponses.risk;
+  if(low.match(/btc|bitcoin|crypto|eth/)) return aiResponses.btc;
+  return aiResponses.default[Math.floor(Math.random()*aiResponses.default.length)];
+}
+function sendMessage(){
+  const inp=document.getElementById('chatInput');
+  const text=inp.value.trim(); if(!text)return;
+  addMessage(text,true); inp.value='';
+  document.getElementById('chatSuggestions').style.display='none';
+  showTyping();
+  setTimeout(()=>{ removeTyping(); addMessage(getResponse(text),false); },1200+Math.random()*600);
+}
+function sendSuggestion(el){ document.getElementById('chatInput').value=el.textContent; sendMessage(); }
+</script>
+</body>
+</html>
